@@ -60,6 +60,92 @@ class DemoRun(unittest.TestCase):
         self.assertIn("trainee-26-demo", html)
 
 
+class GitHubProblems(unittest.TestCase):
+    """The pull request line must never crash the tracker, whatever is wrong with GitHub."""
+
+    def setUp(self):
+        tmp = Path(tempfile.mkdtemp())
+        tracker.make_demo_repo(tmp)
+        tracker.REPO = tmp
+        tracker.USE_GH = True
+
+    def tearDown(self):
+        tracker.USE_GH = True
+
+    def fake_run(self, code, stderr="", stdout=""):
+        from unittest import mock
+        return mock.patch("tracker.subprocess.run",
+                          return_value=mock.Mock(returncode=code, stderr=stderr, stdout=stdout))
+
+    def test_classify_not_logged_in(self):
+        text, hint = tracker.classify_gh_failure("To get started with GitHub CLI, please run:  gh auth login")
+        self.assertIn("not logged in", text)
+        self.assertIn("gh auth login", hint)
+
+    def test_classify_no_access(self):
+        text, hint = tracker.classify_gh_failure("GraphQL: Could not resolve to a Repository with the name 'a/b'.")
+        self.assertIn("cannot find", text)
+        self.assertIn("gh auth switch", hint)
+
+    def test_classify_offline(self):
+        text, _ = tracker.classify_gh_failure("dial tcp: lookup api.github.com: no such host / timeout")
+        self.assertIn("offline", text)
+
+    def test_classify_unknown_is_still_readable(self):
+        text, hint = tracker.classify_gh_failure("something strange")
+        self.assertIn("something strange", text)
+        self.assertIn("gh auth status", hint)
+
+    def test_gh_not_installed(self):
+        from unittest import mock
+        with mock.patch("tracker.shutil.which", return_value=None):
+            pr = tracker.pr_info()
+        self.assertFalse(pr["known"])
+        self.assertIn("not installed", pr["text"])
+        self.assertIn("cli.github.com", pr["hint"])
+
+    def test_not_logged_in_does_not_crash(self):
+        from unittest import mock
+        with mock.patch("tracker.shutil.which", return_value="/usr/bin/gh"), \
+                self.fake_run(1, stderr="gh auth login"):
+            pr = tracker.pr_info()
+        self.assertFalse(pr["known"])
+        self.assertEqual(pr["state"], "unknown")
+        self.assertIn("gh auth login", pr["hint"])
+
+    def test_timeout_is_handled(self):
+        import subprocess
+        from unittest import mock
+        with mock.patch("tracker.shutil.which", return_value="/usr/bin/gh"), \
+                mock.patch("tracker.subprocess.run", side_effect=subprocess.TimeoutExpired("gh", 30)):
+            pr = tracker.pr_info()
+        self.assertIn("too long", pr["text"])
+
+    def test_garbage_answer_is_handled(self):
+        from unittest import mock
+        with mock.patch("tracker.shutil.which", return_value="/usr/bin/gh"), self.fake_run(0, stdout="<html>"):
+            pr = tracker.pr_info()
+        self.assertFalse(pr["known"])
+
+    def test_works_when_a_pr_exists(self):
+        from unittest import mock
+        body = '[{"number": 7, "state": "OPEN", "url": "https://x/7", "reviewDecision": "", "isDraft": false}]'
+        with mock.patch("tracker.shutil.which", return_value="/usr/bin/gh"), self.fake_run(0, stdout=body):
+            pr = tracker.pr_info()
+        self.assertTrue(pr["known"])
+        self.assertIn("PR #7 is open", pr["text"])
+
+    def test_whole_run_survives_without_gh(self):
+        from unittest import mock
+        tmp = Path(tempfile.mkdtemp())
+        tracker.make_demo_repo(tmp / "r")
+        with mock.patch("tracker.shutil.which", side_effect=lambda n: None if n == "gh" else "/usr/bin/git"):
+            tracker.main([str(tmp / "r"), "-o", str(tmp / "o.html"), "--no-history"])
+        html = (tmp / "o.html").read_text()
+        self.assertIn("not installed", html)
+        self.assertIn("Overall progress", html)
+
+
 class QuizModule(unittest.TestCase):
     def test_screenshot_makes_quiz_ready(self):
         tmp = Path(tempfile.mkdtemp())

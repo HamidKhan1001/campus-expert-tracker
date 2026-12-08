@@ -65,7 +65,7 @@ The tracker also works on **any** git repo that has a `submissions/` folder with
 
 You need Python and Git. The GitHub CLI is optional.
 
-### 1. Python 3.9 or newer
+### 1. Python 3.8 or newer (3.9+ is tested in CI)
 
 ```
 python3 --version
@@ -126,6 +126,7 @@ The page is written to `tracker.html` next to the script. Run it again for a fre
 | `--no-pr` | Do not ask GitHub about your pull request. |
 | `--no-history` | Do not keep the daily progress history. |
 | `--demo` | Run on a made-up sample repo. |
+| `--doctor` | Check Python, Git and your GitHub login, and say how to fix what is missing. |
 | `--version` | Print the version. |
 
 The daily history is kept in a small file called `tracker-history-<repo>.json` next to the HTML page. Delete it any time.
@@ -188,8 +189,22 @@ Short version: the tracker reads your files locally and writes files locally. De
 
 ## Troubleshooting
 
+Start with `python3 tracker.py --doctor`. It checks Python, Git, the GitHub CLI and your login, and tells you what to fix.
+
+**The tracker never needs GitHub to work.** Everything except the pull request line comes from the files on your computer. If anything is wrong with GitHub, the page still builds, and the pull request box tells you why and what to do:
+
+| What you see | What it means | What to do |
+| --- | --- | --- |
+| "The GitHub CLI (gh) is not installed" | `gh` is not on your computer. | Install it from [cli.github.com](https://cli.github.com/), then `gh auth login`. Or run with `--no-pr`. |
+| "You are not logged in to the GitHub CLI" | `gh` is installed but not signed in. | Run `gh auth login` and follow the steps. Or use `--no-pr`. |
+| "GitHub cannot find this repo with your current login" | You are logged in as an account that cannot see your training repo. | Run `gh auth status`. If you have several accounts, `gh auth switch` picks the right one. |
+| "This repo has no GitHub remote yet" | The repo was never pushed to GitHub. | Push it, or use `--no-pr`. |
+| "Could not reach GitHub. You may be offline." | No connection, or GitHub was slow. | Check your connection and run again. |
+
+Other problems:
+
 - **"No 'submissions' folder in ..."**: you are not in your training repo. Go into it, or pass its path.
-- **The pull request line says it could not reach GitHub**: run `gh auth status`. The active account must be able to see your training repo. Or use `--no-pr`.
+- **"Git is not installed"**: install it from [git-scm.com](https://git-scm.com/downloads).
 - **`python3` is not found on Windows**: use `py`.
 - **Everything shows "Not started"**: the tracker compares against the first commit of the repo. If you made your repo in an unusual way, open an issue and describe how.
 - **A file I finished shows "Draft"**: read the note next to it. It says exactly what is left.
