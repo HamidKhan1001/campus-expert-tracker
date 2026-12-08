@@ -264,3 +264,9 @@ python3 -m unittest discover -s tests
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+### Which files are pushed?
+
+Each exercise lists its local submission files as **pushed** or **not pushed**. The tracker compares them with the locally cached `origin/submissions` branch, including uncommitted edits and new files. This also covers quiz screenshots. Progress still describes your local work.
+
+The comparison never fetches or pushes. After pushing from another computer, refresh your remote-tracking refs yourself before running the tracker. Without `origin/submissions`, files show **push status unavailable**. Filenames and push markers stay on your local page and terminal; the shareable summary remains statuses and counts only.
