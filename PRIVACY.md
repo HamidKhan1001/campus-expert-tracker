@@ -10,7 +10,7 @@ This tool is built so that your training work stays with you.
 
 ## What it writes
 
-- `tracker.html`: the progress page, on your computer.
+- `tracker.html`: the progress page, in `~/.campus-tracker` on your computer (outside your training repo).
 - `tracker-history-<repo>.json`: one small entry per day (counts only), next to the page. Use `--no-history` to skip it, or delete the file.
 - With `--export`: a summary file. It contains the repo name, a status per exercise, word counts, the pull request state and the date. **It never contains the text of your answers.**
 

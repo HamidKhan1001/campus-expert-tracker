@@ -2,6 +2,17 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] - 2026-12-08
+
+### Changed
+- The single script is now a proper package in `src/campus_tracker/`, one small module per job, with no global state. `python3 tracker.py` still works.
+- It is installable: `pip install git+https://github.com/HamidKhan1001/campus-expert-tracker.git` gives you a `campus-tracker` command, and `python -m campus_tracker` works too.
+- The page is now written to `~/.campus-tracker/` by default (change with `CAMPUS_TRACKER_HOME` or `-o`), so it can never land inside your training repo.
+- Tests are split by area (29 tests, up from 19).
+
+### Added
+- `ARCHITECTURE.md`, an `examples/` folder with a sample summary, `pyproject.toml`, `.editorconfig`, `Makefile`, `CODEOWNERS` and Dependabot for the CI actions.
+
 ## [0.2.1] - 2026-12-08
 
 ### Added

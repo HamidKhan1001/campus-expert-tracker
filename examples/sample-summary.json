@@ -1,0 +1,57 @@
+{
+  "schema": "campus-expert-tracker/v1",
+  "tool_version": "0.3.0",
+  "generated": "2026-12-08T00:00:00+00:00",
+  "trainee": {
+    "repo": "trainee-26-demo",
+    "owner": ""
+  },
+  "summary": {
+    "ready": 1,
+    "draft": 1,
+    "not_started": 4,
+    "percent": 17
+  },
+  "modules": [
+    {
+      "id": "01-introduction",
+      "title": "Introduction",
+      "status": "Ready",
+      "words": 400
+    },
+    {
+      "id": "02-inclusive-communities",
+      "title": "Inclusive Communities",
+      "status": "Draft",
+      "words": 60
+    },
+    {
+      "id": "03-information-design",
+      "title": "Information Design",
+      "status": "Not started",
+      "words": 0
+    },
+    {
+      "id": "04-public-speaking",
+      "title": "Public Speaking",
+      "status": "Not started",
+      "words": 0
+    },
+    {
+      "id": "05-git-quiz",
+      "title": "Git Quiz",
+      "status": "Not started",
+      "words": null
+    },
+    {
+      "id": "06-community-impact",
+      "title": "Community Impact",
+      "status": "Not started",
+      "words": 0
+    }
+  ],
+  "pull_request": {
+    "state": "unknown",
+    "text": "Pull request lookup is off (demo or --no-pr)."
+  }
+}
