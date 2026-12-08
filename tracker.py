@@ -12,17 +12,20 @@ Usage:
     python3 tracker.py --export me.json     # also write a statuses-only summary you can share
     python3 tracker.py --demo               # try it on a made-up sample repo
 """
+from __future__ import annotations
+
 import argparse
 import html
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 SCHEMA = "campus-expert-tracker/v1"
 REPO = Path(".").resolve()
 OUT = Path(__file__).resolve().with_name("tracker.html")
@@ -94,27 +97,61 @@ def check_module(folder: str) -> dict:
     return {"status": "Ready", "note": f"{words} words written, template cleaned up.", "words": words}
 
 
+def classify_gh_failure(stderr: str) -> tuple[str, str]:
+    """Turn a gh error into a plain explanation and a next step."""
+    low = stderr.lower()
+    if any(k in low for k in ("not logged in", "gh auth login", "authentication", "bad credentials", "http 401")):
+        return ("You are not logged in to the GitHub CLI, so the pull request line is skipped.",
+                "Run `gh auth login`, or use --no-pr to hide this line.")
+    if any(k in low for k in ("could not resolve to a repository", "http 404", "not found")):
+        return ("GitHub cannot find this repo with your current login.",
+                "Run `gh auth status`. If you have several accounts, use `gh auth switch` to pick the one that can see your training repo.")
+    if any(k in low for k in ("no git remotes", "none of the git remotes", "no remote")):
+        return ("This repo has no GitHub remote yet, so there is no pull request to look up.",
+                "Push your repo to GitHub first, or use --no-pr.")
+    if any(k in low for k in ("could not resolve host", "dial tcp", "timeout", "timed out", "network", "connection")):
+        return ("Could not reach GitHub. You may be offline.",
+                "Check your connection and run it again, or use --no-pr.")
+    detail = " ".join(stderr.split())[:120]
+    return (f"The GitHub CLI reported a problem{': ' + detail if detail else ''}.",
+            "Run `gh auth status` to check your login, or use --no-pr.")
+
+
+def _unknown(text: str, hint: str) -> dict:
+    return {"known": False, "state": "unknown", "text": text, "hint": hint}
+
+
 def pr_info() -> dict:
+    """Pull request state. Never raises: every failure becomes a readable message."""
     if not USE_GH:
-        return {"known": False, "text": "Pull request lookup is off (demo or --no-pr)."}
+        return _unknown("Pull request lookup is off (demo or --no-pr).", "")
+    if shutil.which("gh") is None:
+        return _unknown("The GitHub CLI (gh) is not installed, so the pull request line is skipped.",
+                        "Install it from https://cli.github.com/ and run `gh auth login`, or use --no-pr to hide this line.")
     try:
         out = subprocess.run(
             ["gh", "pr", "list", "--head", "submissions", "--state", "all",
              "--json", "number,state,url,reviewDecision,isDraft"],
             cwd=REPO, capture_output=True, text=True, timeout=30,
         )
-        prs = json.loads(out.stdout or "[]") if out.returncode == 0 else None
-    except (OSError, subprocess.TimeoutExpired, ValueError):
-        prs = None
-    if prs is None:
-        return {"known": False, "text": "Could not reach GitHub (is gh logged in as the right account?)."}
+    except subprocess.TimeoutExpired:
+        return _unknown("GitHub took too long to answer.", "Try again in a moment, or use --no-pr.")
+    except OSError as e:
+        return _unknown(f"Could not run the GitHub CLI ({e.__class__.__name__}).", "Use --no-pr to hide this line.")
+    if out.returncode != 0:
+        text, hint = classify_gh_failure(out.stderr or out.stdout or "")
+        return _unknown(text, hint)
+    try:
+        prs = json.loads(out.stdout or "[]")
+    except ValueError:
+        return _unknown("GitHub gave an answer the tracker could not read.", "Use --no-pr to hide this line.")
     if not prs:
-        return {"known": True, "text": "No pull request opened yet.", "state": "none"}
+        return {"known": True, "text": "No pull request opened yet.", "state": "none", "hint": ""}
     pr = prs[0]
     text = f"PR #{pr['number']} is {pr['state'].lower()}"
     if pr.get("reviewDecision"):
         text += f", review: {pr['reviewDecision'].lower().replace('_', ' ')}"
-    return {"known": True, "text": text, "state": pr["state"], "url": pr["url"]}
+    return {"known": True, "text": text, "state": pr["state"], "url": pr["url"], "hint": ""}
 
 
 def repo_identity() -> tuple[str, str, str]:
@@ -250,7 +287,9 @@ def render(results, pr, gitline, ident, history=None) -> str:
         f"<div class='box'><h2>Exercises</h2>{rows}</div>"
         f"<div class='box'><h2>What is left</h2><div style='padding:8px 0'>{tasks}</div></div>"
         "<div class='box'><h2>Pull request</h2><div class='pad'>"
-        f"<span class='state {cls}'>{esc(pr['text'])}</span>{link}</div></div>"
+        f"<span class='state {cls}'>{esc(pr['text'])}</span>{link}"
+        + (f"<div class='foot' style='margin-top:8px'>{esc(pr['hint'])}</div>" if pr.get("hint") else "") +
+        "</div></div>"
         + hist_box +
         f"<div class='box'><h2>Branch</h2><div class='pad'><code>{esc(gitline)}</code></div></div>"
         "<p class='foot'>Status comes from simple checks (word count, leftover template parts), not from a reviewer. "
@@ -332,6 +371,26 @@ def update_history(name: str, summary: dict) -> list:
     return hist
 
 
+def doctor() -> None:
+    """Check the things the tracker depends on and say how to fix what is missing."""
+    ok = lambda good, msg: print(("  [ok]   " if good else "  [fix]  ") + msg)
+    print(f"Campus Expert tracker {VERSION} checks")
+    ok(sys.version_info >= (3, 8), f"Python {sys.version.split()[0]} (3.8 or newer needed)")
+    ok(shutil.which("git") is not None, "Git is installed" if shutil.which("git") else
+       "Git is missing. Install it from https://git-scm.com/downloads")
+    if shutil.which("gh") is None:
+        ok(False, "GitHub CLI is not installed. It is optional, only for the pull request line. "
+                  "Install from https://cli.github.com/, or run with --no-pr")
+    else:
+        r = subprocess.run(["gh", "auth", "status"], capture_output=True, text=True, timeout=30)
+        who = re.search(r"account (\S+)", (r.stdout or "") + (r.stderr or ""))
+        ok(r.returncode == 0, f"GitHub CLI is logged in{' as ' + who.group(1) if who else ''}" if r.returncode == 0
+           else "GitHub CLI is installed but not logged in. Run `gh auth login`, or use --no-pr")
+    sub = (REPO / "submissions").exists()
+    ok(sub, f"Found a submissions folder in {REPO}" if sub else
+       f"No 'submissions' folder in {REPO}. Run this inside your training repo, or pass its path")
+
+
 def main(argv=None) -> None:
     global REPO, OUT, USE_GH
     ap = argparse.ArgumentParser(description="Local progress tracker for the Campus Expert training.")
@@ -341,6 +400,7 @@ def main(argv=None) -> None:
     ap.add_argument("--no-pr", action="store_true", help="do not ask GitHub about your pull request")
     ap.add_argument("--no-history", action="store_true", help="do not keep a daily progress history")
     ap.add_argument("--demo", action="store_true", help="run on a made-up sample repo (no training repo needed)")
+    ap.add_argument("--doctor", action="store_true", help="check git, Python and your GitHub login, then exit")
     ap.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
     args = ap.parse_args(argv)
 
@@ -354,6 +414,12 @@ def main(argv=None) -> None:
     else:
         REPO = Path(args.repo).expanduser().resolve()
         USE_GH = not args.no_pr
+    if args.doctor:
+        doctor()
+        return
+    if shutil.which("git") is None:
+        sys.exit("Git is not installed or not on your PATH. Install it from https://git-scm.com/downloads, "
+                 "then try again. (`python3 tracker.py --doctor` checks everything.)")
     if not (REPO / "submissions").exists():
         sys.exit(f"No 'submissions' folder in {REPO}. Run this inside your training repo, or pass its path.")
 
@@ -364,6 +430,8 @@ def main(argv=None) -> None:
     print(f"Wrote {OUT}")
     for (_, title, _), r in zip(MODULES, results):
         print(f"  {r['status']:<12} {title}: {r['note']}")
+    if not pr["known"] and USE_GH:
+        print(f"Note: {pr['text']} {pr.get('hint', '')}".rstrip())
     if args.export:
         Path(args.export).expanduser().write_text(
             json.dumps(build_export(results, pr, ident), indent=2), encoding="utf-8")

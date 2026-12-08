@@ -2,6 +2,17 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.1] - 2026-12-08
+
+### Added
+- `--doctor` checks Python, Git, the GitHub CLI and your login, and says how to fix what is missing.
+- Tests for every GitHub failure case.
+
+### Fixed
+- The tracker no longer breaks, and gives a clear message with a next step, when `gh` is not installed, not logged in, logged in as the wrong account, offline, slow, or the repo has no GitHub remote. Everything except the pull request line never needed GitHub.
+- It crashed with a confusing error on Python 3.8, which is the system Python on some Macs. It now runs on 3.8 as well.
+- A friendly message if Git itself is missing.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added
