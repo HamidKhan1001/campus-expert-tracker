@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "campus-expert-tracker"
+dynamic = ["version"]
+description = "Unofficial, local-only progress tracker for the GitHub Campus Expert training"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.8"
+authors = [{ name = "Hamid Naeem Khan" }]
+keywords = ["github", "campus-expert", "education", "progress-tracker"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Education",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Education",
+]
+dependencies = []          # standard library only, on purpose
+
+[project.urls]
+Homepage = "https://hamidkhan1001.github.io/campus-expert-tracker/"
+Source = "https://github.com/HamidKhan1001/campus-expert-tracker"
+Issues = "https://github.com/HamidKhan1001/campus-expert-tracker/issues"
+Changelog = "https://github.com/HamidKhan1001/campus-expert-tracker/blob/main/CHANGELOG.md"
+
+[project.scripts]
+campus-tracker = "campus_tracker.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "campus_tracker.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]

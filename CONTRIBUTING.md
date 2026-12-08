@@ -15,13 +15,18 @@ Thanks for wanting to help. This is a small project, so the process is simple.
 - Pick something from the roadmap in the README.
 - Improve the wording of the docs.
 
+## Where things are
+
+The code is in `src/campus_tracker/`, one small module per job. Read [ARCHITECTURE.md](ARCHITECTURE.md) first, it is short.
+
 ## Setting up
 
 ```
 git clone https://github.com/HamidKhan1001/campus-expert-tracker.git
 cd campus-expert-tracker
+pip install -e .
 python3 -m unittest discover -s tests
-python3 tracker.py --demo
+campus-tracker --demo
 ```
 
 `--demo` builds a sample repo, so you do not need a training repo to work on this.
@@ -36,7 +41,7 @@ python3 tracker.py --demo
 
 ## If the training template changes
 
-The six module folders are listed in `MODULES` at the top of `tracker.py`, and the dashboard has the same list in `MODS` in `docs/admin.html`. Update both, and add a note to the changelog.
+The six module folders are listed in `MODULES` in `src/campus_tracker/config.py`, and the dashboard has the same list in `MODS` in `docs/admin.html`. Update both, and add a note to the changelog.
 
 ## If you change the summary file format
 

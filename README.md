@@ -27,6 +27,7 @@ Everything runs on your own computer. Nothing is uploaded.
 - [Troubleshooting](#troubleshooting)
 - [Known limits](#known-limits)
 - [Roadmap](#roadmap)
+- [Project layout](#project-layout)
 - [Contributing](#contributing)
 
 ## What it does
@@ -57,7 +58,7 @@ cd campus-expert-tracker
 python3 tracker.py --demo
 ```
 
-Then open the `tracker.html` it writes. On Windows use `py` instead of `python3`.
+It prints where it wrote the page (a file called `tracker.html` in a `.campus-tracker` folder in your home folder). Open it in your browser. On Windows use `py` instead of `python3`.
 
 The tracker also works on **any** git repo that has a `submissions/` folder with the six module folders, so you can make a test repo of your own.
 
@@ -95,28 +96,39 @@ Install it from [cli.github.com](https://cli.github.com/). `gh auth status` shou
 
 ### 4. Get the tracker
 
-Clone it somewhere that is **not** inside your training repo:
+Pick one way. Both give you the same tool.
+
+**Option A: install it (gives you a `campus-tracker` command)**
+
+```
+pip install git+https://github.com/HamidKhan1001/campus-expert-tracker.git
+campus-tracker --version
+```
+
+**Option B: just clone it and run the script**
 
 ```
 git clone https://github.com/HamidKhan1001/campus-expert-tracker.git
 ```
 
+Clone it somewhere that is **not** inside your training repo. With this option, run `python3 /path/to/campus-expert-tracker/tracker.py` wherever the examples below say `campus-tracker`.
+
 ## Using it
 
-Go into your training repo and run the script from there:
+Go into your training repo and run:
 
 ```
 cd path/to/trainee-26-yourname
-python3 /path/to/campus-expert-tracker/tracker.py
+campus-tracker
 ```
 
 Or pass the path:
 
 ```
-python3 tracker.py ~/trainee-26-yourname
+campus-tracker ~/trainee-26-yourname
 ```
 
-The page is written to `tracker.html` next to the script. Run it again for a fresh view, because the page is a snapshot.
+The page is written to `~/.campus-tracker/tracker.html`, outside your training repo on purpose, so it can never end up in your pull request. Change the place with `CAMPUS_TRACKER_HOME` or `-o`. Run it again for a fresh view, because the page is a snapshot.
 
 | Option | What it does |
 | --- | --- |
@@ -129,14 +141,14 @@ The page is written to `tracker.html` next to the script. Run it again for a fre
 | `--doctor` | Check Python, Git and your GitHub login, and say how to fix what is missing. |
 | `--version` | Print the version. |
 
-The daily history is kept in a small file called `tracker-history-<repo>.json` next to the HTML page. Delete it any time.
+The daily history is kept in a small file called `tracker-history-<repo>.json` next to the HTML page, in `~/.campus-tracker`. Delete it any time.
 
 ## Sharing your progress (optional)
 
 If a program manager, mentor or study group asks to see where you are, you can give them a summary file instead of access to your repo:
 
 ```
-python3 tracker.py --export my-progress.json
+campus-tracker --export my-progress.json
 ```
 
 The file contains your repo name, a status per exercise, word counts and the state of your pull request. **It never contains your answers.** Open it in a text editor before you send it, so you know exactly what you are sharing. Sharing is always your choice.
@@ -189,7 +201,7 @@ Short version: the tracker reads your files locally and writes files locally. De
 
 ## Troubleshooting
 
-Start with `python3 tracker.py --doctor`. It checks Python, Git, the GitHub CLI and your login, and tells you what to fix.
+Start with `campus-tracker --doctor` (or `python3 tracker.py --doctor`). It checks Python, Git, the GitHub CLI and your login, and tells you what to fix.
 
 **The tracker never needs GitHub to work.** Everything except the pull request line comes from the files on your computer. If anything is wrong with GitHub, the page still builds, and the pull request box tells you why and what to do:
 
@@ -225,6 +237,19 @@ Ideas, not promises. Open an issue if you want to help with one.
 - Show reviewer comments from the pull request.
 - An opt-in weekly summary for trainees who ask for it.
 - Windows and macOS testing in CI.
+
+## Project layout
+
+```
+src/campus_tracker/   the package: one small module per job (see ARCHITECTURE.md)
+tests/                unit tests, run with: python3 -m unittest discover -s tests
+docs/                 the hosted guide and the cohort dashboard (GitHub Pages)
+examples/             a sample summary file you can drop into the dashboard
+tracker.py            lets you run the tool from a clone without installing it
+pyproject.toml        packaging, so pip install works
+```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for how the pieces fit together.
 
 ## Contributing
 
