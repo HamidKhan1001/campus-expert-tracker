@@ -18,43 +18,91 @@ It is an unofficial, community-made tool. It is optional, and nobody has to use 
 - It does not upload anything. There is no server and nobody else can see your progress. The only network call is the GitHub CLI asking GitHub about your own pull request.
 - It does not write or change anything in your training repo. It only reads.
 
-## What you need
+## Setup, step by step
 
-- Python 3.9 or newer (nothing else to install)
-- Git
-- The [GitHub CLI](https://cli.github.com/), logged in as your own account (`gh auth login`). This is only needed for the pull request line. Without it, everything else still works.
+You need three things. Check each one in a terminal (on Windows, use PowerShell).
 
-## How to run it
+### 1. Python 3.9 or newer
 
-1. Clone this repo somewhere that is **not** inside your training repo.
-2. Go to your training repo and run:
+```
+python3 --version
+```
 
-   ```
-   python3 /path/to/campus-tracker/tracker.py
-   ```
+On Windows, try `py --version` instead. If you do not have it, install it from [python.org/downloads](https://www.python.org/downloads/). There is nothing else to install: the script uses only the standard library.
 
-   Or pass the path to your training repo:
+### 2. Git
 
-   ```
-   python3 /path/to/campus-tracker/tracker.py ~/trainee-26-yourname
-   ```
+```
+git --version
+```
 
-3. Open `tracker.html` (it is written next to the script). Use `-o` to choose another file name:
+If it is missing, get it from [git-scm.com](https://git-scm.com/downloads). You already need Git for the training.
 
-   ```
-   python3 tracker.py -o progress.html
-   ```
+### 3. The GitHub CLI (optional)
+
+This is only used for the pull request line. Without it, everything else still works.
+
+```
+gh --version
+```
+
+Install it from [cli.github.com](https://cli.github.com/), then log in with the same account you use for the training:
+
+```
+gh auth login
+gh auth status
+```
+
+`gh auth status` should show your own username as the active account. If you have several accounts, run `gh auth switch` to pick the right one.
+
+### 4. Get the tracker
+
+Clone this repo somewhere that is **not** inside your training repo:
+
+```
+git clone https://github.com/HamidKhan1001/campus-expert-tracker.git
+```
+
+### 5. Run it
+
+Go into your training repo and run the script from there:
+
+```
+cd path/to/trainee-26-yourname
+python3 /path/to/campus-expert-tracker/tracker.py
+```
+
+Or stay where you are and pass the path to your training repo:
+
+```
+python3 tracker.py ~/trainee-26-yourname
+```
+
+On Windows, use `py` instead of `python3`.
+
+The page is written to `tracker.html` next to the script. Open it in your browser. Use `-o` to pick another file name:
+
+```
+python3 tracker.py -o progress.html
+```
 
 Run it again whenever you want a fresh view. The page is a snapshot and does not update itself.
+
+## Troubleshooting
+
+- **"No 'submissions' folder in ..."**: you are not in your training repo. Go into it, or pass its path.
+- **The pull request line says it could not reach GitHub**: run `gh auth status`. The active account must be the one that can see your training repo.
+- **`python3` is not found on Windows**: use `py` instead.
+- **Everything shows "Not started"**: the tool compares your files with the first commit of the repo. If you created your repo in an unusual way, open an issue and describe how.
 
 ## How it decides each status
 
 For each exercise file it compares your version with the original template from the first commit of your repo.
 
 - **Not started**: the file is still the template, or you have added almost nothing.
-- **Draft**: you wrote something, but there are leftovers. Template comments are still there, the intro at the top was not deleted, or the "Submitting the exercise" section is still at the bottom. Also Draft if you wrote fewer than 150 words.
+- **Draft**: you wrote something, but there are leftovers. Template comments are still there, the intro at the top was not deleted, or the "Submitting the exercise" section is still at the bottom. It is also Draft if you wrote fewer than 150 words.
 - **Ready**: the template parts are cleaned up and there is enough written.
-- **Git quiz** is Ready when a `results.png` or `results.jpg` is in its folder. Check that your score is 90% or more yourself.
+- **Git quiz** is Ready when a `results.png` or `results.jpg` is in its folder. Check yourself that your score is 90% or more.
 
 Module 4 also needs your slides and recording after the talk outline is approved. The tracker does not check for these.
 
@@ -65,8 +113,9 @@ Opening the page on your own computer is private. If you share a screenshot, it 
 ## Known limits
 
 - It reads your local copy of the repo. Changes you have not pushed are counted, so it can differ from what is on GitHub.
-- The module list matches the 2026 training template. If the template changes, the folder names in `MODULES` at the top of `tracker.py` need updating.
+- The module list matches the 2026 training template. If the template changes, update the folder names in `MODULES` at the top of `tracker.py`.
 - The word counts are rough on purpose.
+- It only runs locally. A hosted version would need access to everyone's private training repos, so there is not one on purpose. The [guide page](https://hamidkhan1001.github.io/campus-expert-tracker/) is the only thing that is hosted, and it just repeats these instructions.
 
 ## Contributing
 
