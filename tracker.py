@@ -9,6 +9,8 @@ Usage:
     python3 tracker.py                      # run inside your training repo
     python3 tracker.py path/to/your/repo    # or point at it
     python3 tracker.py -o progress.html     # choose the output file
+    python3 tracker.py --export me.json     # also write a statuses-only summary you can share
+    python3 tracker.py --demo               # try it on a made-up sample repo
 """
 import argparse
 import html
@@ -16,15 +18,15 @@ import json
 import re
 import subprocess
 import sys
-from datetime import date
+import tempfile
+from datetime import date, datetime, timezone
 from pathlib import Path
 
-_ap = argparse.ArgumentParser(description="Local progress tracker for the Campus Expert training.")
-_ap.add_argument("repo", nargs="?", default=".", help="path to your training repo (default: current folder)")
-_ap.add_argument("-o", "--out", default=None, help="output HTML file (default: tracker.html next to this script)")
-_args = _ap.parse_args()
-REPO = Path(_args.repo).expanduser().resolve()
-OUT = Path(_args.out).expanduser() if _args.out else Path(__file__).resolve().with_name("tracker.html")
+VERSION = "0.2.0"
+SCHEMA = "campus-expert-tracker/v1"
+REPO = Path(".").resolve()
+OUT = Path(__file__).resolve().with_name("tracker.html")
+USE_GH = True
 
 MODULES = [
     ("01-introduction", "Introduction", "Community assessment"),
@@ -93,6 +95,8 @@ def check_module(folder: str) -> dict:
 
 
 def pr_info() -> dict:
+    if not USE_GH:
+        return {"known": False, "text": "Pull request lookup is off (demo or --no-pr)."}
     try:
         out = subprocess.run(
             ["gh", "pr", "list", "--head", "submissions", "--state", "all",
@@ -125,6 +129,8 @@ def repo_identity() -> tuple[str, str, str]:
     except (OSError, subprocess.TimeoutExpired):
         pass
     vis = ""
+    if not USE_GH:
+        return owner, name, vis
     try:
         out = subprocess.run(["gh", "repo", "view", "--json", "isPrivate"], cwd=REPO, capture_output=True,
                              text=True, timeout=20)
@@ -197,7 +203,7 @@ ICON = {
 CLS = {"Ready": "ready", "Draft": "draft", "Not started": "not"}
 
 
-def render(results, pr, gitline, ident) -> str:
+def render(results, pr, gitline, ident, history=None) -> str:
     esc = html.escape
     total = len(results)
     ready = sum(1 for r in results if r["status"] == "Ready")
@@ -217,6 +223,12 @@ def render(results, pr, gitline, ident) -> str:
         done = r["status"] == "Ready"
         tasks += f"<label class='task'><input type='checkbox' disabled {'checked' if done else ''}> {esc(title)}</label>"
     tasks += "<label class='task'><input type='checkbox' disabled> Module 7: request the review once all six are in the pull request</label>"
+    hist_rows = "".join(
+        f"<div class='row'><div class='main'><span class='t'>{esc(h['date'])}</span></div>"
+        f"<span class='d'>{h['ready']} ready, {h['draft']} draft, {h['not_started']} not started ({h['percent']}%)</span></div>"
+        for h in reversed((history or [])[-8:])
+    )
+    hist_box = f"<div class='box'><h2>Progress over time</h2>{hist_rows}</div>" if hist_rows else ""
     owner_html = f"<span>{esc(ident[0])}</span><span class='sl'>/</span>" if ident[0] else ""
     vis_html = f"<span class='pill'>{esc(ident[2])}</span>" if ident[2] else ""
     state = pr.get("state", "none")
@@ -239,20 +251,123 @@ def render(results, pr, gitline, ident) -> str:
         f"<div class='box'><h2>What is left</h2><div style='padding:8px 0'>{tasks}</div></div>"
         "<div class='box'><h2>Pull request</h2><div class='pad'>"
         f"<span class='state {cls}'>{esc(pr['text'])}</span>{link}</div></div>"
+        + hist_box +
         f"<div class='box'><h2>Branch</h2><div class='pad'><code>{esc(gitline)}</code></div></div>"
         "<p class='foot'>Status comes from simple checks (word count, leftover template parts), not from a reviewer. "
         "Only the program manager decides what is approved.</p></div></body></html>"
     )
 
 
-def main() -> None:
+def summarize(results) -> dict:
+    ready = sum(1 for r in results if r["status"] == "Ready")
+    draft = sum(1 for r in results if r["status"] == "Draft")
+    total = len(results)
+    return {"ready": ready, "draft": draft, "not_started": total - ready - draft,
+            "percent": round(100 * ready / total)}
+
+
+def build_export(results, pr, ident) -> dict:
+    """A small summary that is safe to share: statuses and counts only, never your answers."""
+    return {
+        "schema": SCHEMA,
+        "tool_version": VERSION,
+        "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "trainee": {"repo": ident[1], "owner": ident[0]},
+        "summary": summarize(results),
+        "modules": [
+            {"id": folder, "title": title, "status": r["status"], "words": r.get("words")}
+            for (folder, title, _), r in zip(MODULES, results)
+        ],
+        "pull_request": {"state": pr.get("state", "unknown"), "text": pr["text"]},
+    }
+
+
+DEMO_TEMPLATE = (
+    "## Introduction to this exercise\nSome intro text from the template.\n\n"
+    "# Module: Exercise\n## Section one\n<!-- template question -->\n\n"
+    "## Section two\n<!-- another question -->\n\n"
+    "<!-- be sure to delete this last section before submitting -->\n"
+    "# Submitting the exercise\n- Commit the changes.\n"
+)
+
+
+def make_demo_repo(path: Path) -> None:
+    """A throwaway repo with sample states so you can see every kind of status."""
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=Demo", "-c", "user.email=demo@example.com", *args],
+                       cwd=path, check=True, capture_output=True)
+    path.mkdir(parents=True, exist_ok=True)
+    git("init", "-q", "-b", "main")
+    for folder, _, _ in MODULES:
+        d = path / "submissions" / folder
+        d.mkdir(parents=True, exist_ok=True)
+        if folder != "05-git-quiz":
+            (d / "exercise.md").write_text(DEMO_TEMPLATE, encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "Initial template")
+    words = " ".join(["sample"] * 200)
+    (path / "submissions/01-introduction/exercise.md").write_text(
+        f"# Module: Exercise\n## Section one\n{words}\n\n## Section two\n{words}\n", encoding="utf-8")
+    (path / "submissions/02-inclusive-communities/exercise.md").write_text(
+        DEMO_TEMPLATE.replace("<!-- template question -->", " ".join(["draft"] * 60)), encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "Work in progress")
+
+
+def history_path(name: str) -> Path:
+    return OUT.with_name(f"tracker-history-{name}.json")
+
+
+def update_history(name: str, summary: dict) -> list:
+    """Keep one snapshot per day next to the output file."""
+    p = history_path(name)
+    try:
+        hist = json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
+    except ValueError:
+        hist = []
+    today = date.today().isoformat()
+    snap = {"date": today, **{k: summary[k] for k in ("ready", "draft", "not_started", "percent")}}
+    hist = [h for h in hist if h.get("date") != today] + [snap]
+    p.write_text(json.dumps(hist[-60:], indent=1), encoding="utf-8")
+    return hist
+
+
+def main(argv=None) -> None:
+    global REPO, OUT, USE_GH
+    ap = argparse.ArgumentParser(description="Local progress tracker for the Campus Expert training.")
+    ap.add_argument("repo", nargs="?", default=".", help="path to your training repo (default: current folder)")
+    ap.add_argument("-o", "--out", default=None, help="output HTML file (default: tracker.html next to this script)")
+    ap.add_argument("--export", metavar="FILE", help="also write a statuses-only JSON summary you can choose to share")
+    ap.add_argument("--no-pr", action="store_true", help="do not ask GitHub about your pull request")
+    ap.add_argument("--no-history", action="store_true", help="do not keep a daily progress history")
+    ap.add_argument("--demo", action="store_true", help="run on a made-up sample repo (no training repo needed)")
+    ap.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
+    args = ap.parse_args(argv)
+
+    if args.out:
+        OUT = Path(args.out).expanduser().resolve()
+    if args.demo:
+        demo_dir = Path(tempfile.mkdtemp(prefix="campus-tracker-demo-")) / "trainee-26-demo"
+        make_demo_repo(demo_dir)
+        REPO, USE_GH = demo_dir, False
+        args.no_history = True
+    else:
+        REPO = Path(args.repo).expanduser().resolve()
+        USE_GH = not args.no_pr
     if not (REPO / "submissions").exists():
         sys.exit(f"No 'submissions' folder in {REPO}. Run this inside your training repo, or pass its path.")
+
     results = [check_module(f) for f, _, _ in MODULES]
-    OUT.write_text(render(results, pr_info(), git_summary(), repo_identity()), encoding="utf-8")
+    pr, ident = pr_info(), repo_identity()
+    hist = [] if args.no_history else update_history(ident[1], summarize(results))
+    OUT.write_text(render(results, pr, git_summary(), ident, hist), encoding="utf-8")
     print(f"Wrote {OUT}")
     for (_, title, _), r in zip(MODULES, results):
         print(f"  {r['status']:<12} {title}: {r['note']}")
+    if args.export:
+        Path(args.export).expanduser().write_text(
+            json.dumps(build_export(results, pr, ident), indent=2), encoding="utf-8")
+        print(f"Wrote {args.export} (statuses only, safe to share if you choose to)")
 
 
 if __name__ == "__main__":

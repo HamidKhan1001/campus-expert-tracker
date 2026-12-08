@@ -1,26 +1,69 @@
 # Campus Expert training tracker
 
-A small script that shows how far along you are in the GitHub Campus Expert training. It looks at your own training repo and makes one page you can open in your browser: which of the six exercises are not started, in draft or ready, what is left, and what your pull request is doing.
+An unofficial, open source progress tracker for the GitHub Campus Expert training.
 
-It is an unofficial, community-made tool. It is optional, and nobody has to use it.
+It looks at your own training repo and builds a page you can open in your browser: which of the six exercises are not started, in draft or ready, what is left, and what your pull request is doing. If you choose, it can also write a small summary file, and a cohort dashboard can load those files to show progress across a group.
+
+Everything runs on your own computer. Nothing is uploaded.
+
+- **Guide page:** https://hamidkhan1001.github.io/campus-expert-tracker/
+- **Cohort dashboard:** https://hamidkhan1001.github.io/campus-expert-tracker/admin.html
+- **License:** MIT
+
+> This is a community project. It is not made, owned or endorsed by GitHub. GitHub and Campus Expert are trademarks of GitHub, Inc. Using it is optional, and it never replaces your reviewer: only the program manager decides what is approved.
+
+## Contents
+
+- [What it does](#what-it-does)
+- [What it does not do](#what-it-does-not-do)
+- [Try it in one minute (no training repo needed)](#try-it-in-one-minute-no-training-repo-needed)
+- [Setup, step by step](#setup-step-by-step)
+- [Using it](#using-it)
+- [Sharing your progress (optional)](#sharing-your-progress-optional)
+- [The cohort dashboard](#the-cohort-dashboard)
+- [The summary file format](#the-summary-file-format)
+- [How each status is decided](#how-each-status-is-decided)
+- [Privacy](#privacy)
+- [Troubleshooting](#troubleshooting)
+- [Known limits](#known-limits)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
 
 ## What it does
 
-- Reads the files in the `submissions/` folder of your own training repo, on your own machine.
+- Reads the files in the `submissions/` folder of your training repo, on your machine.
 - Marks each exercise as **Not started**, **Draft** or **Ready**.
+- Shows what is left, including the review step in Module 7.
 - Asks GitHub (through the GitHub CLI) about your pull request from `submissions` to `main`.
-- Writes a single `tracker.html` with your progress and a list of what is left.
+- Keeps a small daily history so you can see your progress over time.
+- Can write a **statuses-only summary file** (`--export`) that you may share.
+- Comes with a **cohort dashboard** that reads those summary files in the browser.
 
 ## What it does not do
 
-- It does not judge your answers. It only checks structure and length, so "Ready" means the file looks finished, not that it is good.
-- It does not replace your reviewer. Only the program manager decides what is approved.
-- It does not upload anything. There is no server and nobody else can see your progress. The only network call is the GitHub CLI asking GitHub about your own pull request.
-- It does not write or change anything in your training repo. It only reads.
+- It does not judge your answers. It checks structure and length only, so "Ready" means the file looks finished, not that it is good.
+- It does not replace your reviewer.
+- It does not upload anything and has no server. The only network call is the GitHub CLI asking GitHub about your own pull request, and you can turn that off with `--no-pr`.
+- It does not change anything in your training repo. It only reads.
+- It does not read other people's repos. The dashboard only sees files that trainees hand over themselves.
+
+## Try it in one minute (no training repo needed)
+
+You do not have to be a trainee or a member of any organization. Demo mode builds a throwaway sample repo and runs the tracker on it, so you can see every status.
+
+```
+git clone https://github.com/HamidKhan1001/campus-expert-tracker.git
+cd campus-expert-tracker
+python3 tracker.py --demo
+```
+
+Then open the `tracker.html` it writes. On Windows use `py` instead of `python3`.
+
+The tracker also works on **any** git repo that has a `submissions/` folder with the six module folders, so you can make a test repo of your own.
 
 ## Setup, step by step
 
-You need three things. Check each one in a terminal (on Windows, use PowerShell).
+You need Python and Git. The GitHub CLI is optional.
 
 ### 1. Python 3.9 or newer
 
@@ -28,7 +71,7 @@ You need three things. Check each one in a terminal (on Windows, use PowerShell)
 python3 --version
 ```
 
-On Windows, try `py --version` instead. If you do not have it, install it from [python.org/downloads](https://www.python.org/downloads/). There is nothing else to install: the script uses only the standard library.
+On Windows, try `py --version`. If it is missing, install it from [python.org/downloads](https://www.python.org/downloads/). The tracker uses only the standard library, so there is nothing else to install.
 
 ### 2. Git
 
@@ -36,34 +79,29 @@ On Windows, try `py --version` instead. If you do not have it, install it from [
 git --version
 ```
 
-If it is missing, get it from [git-scm.com](https://git-scm.com/downloads). You already need Git for the training.
+Get it from [git-scm.com](https://git-scm.com/downloads) if needed.
 
 ### 3. The GitHub CLI (optional)
 
-This is only used for the pull request line. Without it, everything else still works.
+Only used for the pull request line. Without it, everything else still works.
 
 ```
 gh --version
-```
-
-Install it from [cli.github.com](https://cli.github.com/), then log in with the same account you use for the training:
-
-```
 gh auth login
 gh auth status
 ```
 
-`gh auth status` should show your own username as the active account. If you have several accounts, run `gh auth switch` to pick the right one.
+Install it from [cli.github.com](https://cli.github.com/). `gh auth status` should show the same account you use for the training. If you have several accounts, `gh auth switch` picks the right one.
 
 ### 4. Get the tracker
 
-Clone this repo somewhere that is **not** inside your training repo:
+Clone it somewhere that is **not** inside your training repo:
 
 ```
 git clone https://github.com/HamidKhan1001/campus-expert-tracker.git
 ```
 
-### 5. Run it
+## Using it
 
 Go into your training repo and run the script from there:
 
@@ -72,59 +110,117 @@ cd path/to/trainee-26-yourname
 python3 /path/to/campus-expert-tracker/tracker.py
 ```
 
-Or stay where you are and pass the path to your training repo:
+Or pass the path:
 
 ```
 python3 tracker.py ~/trainee-26-yourname
 ```
 
-On Windows, use `py` instead of `python3`.
+The page is written to `tracker.html` next to the script. Run it again for a fresh view, because the page is a snapshot.
 
-The page is written to `tracker.html` next to the script. Open it in your browser. Use `-o` to pick another file name:
+| Option | What it does |
+| --- | --- |
+| `repo` | Path to your training repo. Default: the current folder. |
+| `-o FILE`, `--out FILE` | Where to write the HTML page. |
+| `--export FILE` | Also write a statuses-only JSON summary you may share. |
+| `--no-pr` | Do not ask GitHub about your pull request. |
+| `--no-history` | Do not keep the daily progress history. |
+| `--demo` | Run on a made-up sample repo. |
+| `--version` | Print the version. |
+
+The daily history is kept in a small file called `tracker-history-<repo>.json` next to the HTML page. Delete it any time.
+
+## Sharing your progress (optional)
+
+If a program manager, mentor or study group asks to see where you are, you can give them a summary file instead of access to your repo:
 
 ```
-python3 tracker.py -o progress.html
+python3 tracker.py --export my-progress.json
 ```
 
-Run it again whenever you want a fresh view. The page is a snapshot and does not update itself.
+The file contains your repo name, a status per exercise, word counts and the state of your pull request. **It never contains your answers.** Open it in a text editor before you send it, so you know exactly what you are sharing. Sharing is always your choice.
+
+## The cohort dashboard
+
+For whoever collects the summary files, there is a dashboard page that runs entirely in the browser:
+
+1. Open the [dashboard](https://hamidkhan1001.github.io/campus-expert-tracker/admin.html) (or `docs/admin.html` from a clone).
+2. Drop in the `.json` files, or click **Load sample data** to look around first.
+3. See the cohort at a glance: number of trainees, average progress, how many have finished, how many have not started, and how many have a pull request open.
+4. See completion by module, and a table of trainees you can search, filter, sort and download as CSV.
+
+The page reads the files on your computer and keeps them in memory only. There is no upload and no storage, and closing the tab clears everything. If two files have the same repo, the newer one replaces the older one.
+
+This is deliberately an **opt-in** design. A dashboard that reads everyone's private repos would need organization-level access and everyone's consent, which a community tool should not ask for. If the program ever wants a fully automatic dashboard, that is a decision for the program managers and the trainees.
+
+## The summary file format
+
+```json
+{
+  "schema": "campus-expert-tracker/v1",
+  "tool_version": "0.2.0",
+  "generated": "2026-12-08T18:17:37+00:00",
+  "trainee": { "repo": "trainee-26-demo", "owner": "" },
+  "summary": { "ready": 1, "draft": 1, "not_started": 4, "percent": 17 },
+  "modules": [
+    { "id": "01-introduction", "title": "Introduction", "status": "Ready", "words": 400 }
+  ],
+  "pull_request": { "state": "OPEN", "text": "PR #1 is open" }
+}
+```
+
+`status` is one of `Ready`, `Draft` or `Not started`. The `schema` value changes if the format changes in a way that breaks older readers.
+
+## How each status is decided
+
+For each exercise file the tracker compares your version with the original template from the first commit of your repo.
+
+- **Not started**: the file is still the template, or you have added almost nothing (fewer than 30 words).
+- **Draft**: you wrote something, but there are leftovers. Template comments are still there, the intro at the top was not deleted, or the "Submitting the exercise" section is still at the bottom. It is also Draft if you wrote fewer than 150 words.
+- **Ready**: the template parts are cleaned up and there is enough written.
+- **Git quiz**: Ready when a `results.png` or `results.jpg` is in its folder. Check yourself that your score is 90% or more.
+
+Module 4 also needs slides and a recording after the talk outline is approved. The tracker does not check for these.
+
+## Privacy
+
+Short version: the tracker reads your files locally and writes files locally. Details are in [PRIVACY.md](PRIVACY.md). Please be careful with screenshots: they show your repo name and your progress. Do not share anyone else's progress without asking them first.
 
 ## Troubleshooting
 
 - **"No 'submissions' folder in ..."**: you are not in your training repo. Go into it, or pass its path.
-- **The pull request line says it could not reach GitHub**: run `gh auth status`. The active account must be the one that can see your training repo.
-- **`python3` is not found on Windows**: use `py` instead.
-- **Everything shows "Not started"**: the tool compares your files with the first commit of the repo. If you created your repo in an unusual way, open an issue and describe how.
-
-## How it decides each status
-
-For each exercise file it compares your version with the original template from the first commit of your repo.
-
-- **Not started**: the file is still the template, or you have added almost nothing.
-- **Draft**: you wrote something, but there are leftovers. Template comments are still there, the intro at the top was not deleted, or the "Submitting the exercise" section is still at the bottom. It is also Draft if you wrote fewer than 150 words.
-- **Ready**: the template parts are cleaned up and there is enough written.
-- **Git quiz** is Ready when a `results.png` or `results.jpg` is in its folder. Check yourself that your score is 90% or more.
-
-Module 4 also needs your slides and recording after the talk outline is approved. The tracker does not check for these.
-
-## Sharing it
-
-Opening the page on your own computer is private. If you share a screenshot, it shows your repo name and your own progress, so check what is visible before you post it. Please do not share anyone else's progress without asking them first.
+- **The pull request line says it could not reach GitHub**: run `gh auth status`. The active account must be able to see your training repo. Or use `--no-pr`.
+- **`python3` is not found on Windows**: use `py`.
+- **Everything shows "Not started"**: the tracker compares against the first commit of the repo. If you made your repo in an unusual way, open an issue and describe how.
+- **A file I finished shows "Draft"**: read the note next to it. It says exactly what is left.
+- **The dashboard says a file is not a tracker summary**: it only accepts files made by `--export`.
 
 ## Known limits
 
 - It reads your local copy of the repo. Changes you have not pushed are counted, so it can differ from what is on GitHub.
 - The module list matches the 2026 training template. If the template changes, update the folder names in `MODULES` at the top of `tracker.py`.
-- The word counts are rough on purpose.
-- It only runs locally. A hosted version would need access to everyone's private training repos, so there is not one on purpose. The [guide page](https://hamidkhan1001.github.io/campus-expert-tracker/) is the only thing that is hosted, and it just repeats these instructions.
+- Word counts are rough on purpose.
+- It runs only locally. A hosted version would need access to everyone's private repos, so there is not one on purpose. The hosted pages (the guide and the dashboard) only contain static files.
+
+## Roadmap
+
+Ideas, not promises. Open an issue if you want to help with one.
+
+- Show which files are pushed and which are not.
+- Show reviewer comments from the pull request.
+- An opt-in weekly summary for trainees who ask for it.
+- Windows and macOS testing in CI.
 
 ## Contributing
 
-Ideas and fixes are welcome. Open an issue or a pull request. Some ideas for later:
+Ideas, bug reports and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and please follow the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security problem, see [SECURITY.md](SECURITY.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-- show which files are pushed and which are not
-- show reviewer comments from the pull request
-- a weekly summary people can opt in to
+To run the tests:
+
+```
+python3 -m unittest discover -s tests
+```
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
