@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- Per-file pushed/not-pushed markers using the cached `origin/submissions` branch, without network calls or changes to the shareable summary.
+
 ## [0.3.0] - 2026-12-08
 
 ### Changed
