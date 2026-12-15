@@ -68,10 +68,15 @@ def render(results, pr, gitline, ident, history=None) -> str:
     segs = "".join(f"<div class='seg {CLS[r['status']] if r['status'] != 'Not started' else ''}'></div>" for r in results)
     rows = ""
     for m, r in zip(MODULES, results):
+        files = "".join(
+            f"<div class='n'>{esc(file['name'])}: "
+            f"{ {True: 'pushed', False: 'not pushed', None: 'push status unavailable'}[file['pushed']]}</div>"
+            for file in r.get("files", [])
+        )
         rows += (
             f"<div class='row'>{ICON[r['status']]}<div class='main'>"
             f"<div class='t'>{esc(m.title)}</div><div class='d'>{esc(m.description)}</div>"
-            f"<div class='n'>{esc(r['note'])}</div></div>"
+            f"<div class='n'>{esc(r['note'])}</div>{files}</div>"
             f"<span class='lbl {CLS[r['status']]}'>{r['status']}</span></div>"
         )
     tasks = ""

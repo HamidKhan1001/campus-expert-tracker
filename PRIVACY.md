@@ -14,6 +14,8 @@ This tool is built so that your training work stays with you.
 - `tracker-history-<repo>.json`: one small entry per day (counts only), next to the page. Use `--no-history` to skip it, or delete the file.
 - With `--export`: a summary file. It contains the repo name, a status per exercise, word counts, the pull request state and the date. **It never contains the text of your answers.**
 
+Filenames and push-status markers appear on your local page and in the terminal only. They are never included in the exported summary.
+
 ## What leaves your computer
 
 Nothing is sent by the tracker. The only network traffic is the GitHub CLI asking GitHub about your own pull request. Use `--no-pr` to avoid even that.

@@ -14,7 +14,7 @@ from .checks import check_module
 from .config import MODULES
 from .demo import make_demo_repo
 from .doctor import doctor
-from .github import git_summary, pr_info, repo_identity
+from .github import git_summary, pr_info, repo_identity, submission_files
 from .history import update_history
 from .render import render
 from .report import build_export, summarize
@@ -62,6 +62,8 @@ def main(argv=None) -> None:
         sys.exit(f"No 'submissions' folder in {repo}. Run this inside your training repo, or pass its path.")
 
     results = [check_module(repo, m.folder) for m in MODULES]
+    for module, result in zip(MODULES, results):
+        result["files"] = submission_files(repo, module.folder)
     pr, ident = pr_info(repo, use_gh), repo_identity(repo, use_gh)
     out.parent.mkdir(parents=True, exist_ok=True)
     hist = update_history(out.parent, ident[1], summarize(results)) if keep_history else []
@@ -70,6 +72,9 @@ def main(argv=None) -> None:
     print(f"Wrote {out}")
     for m, r in zip(MODULES, results):
         print(f"  {r['status']:<12} {m.title}: {r['note']}")
+        for file in r["files"]:
+            state = {True: "pushed", False: "not pushed", None: "push status unavailable"}[file["pushed"]]
+            print(f"    {file['name']}: {state}")
     if not pr["known"] and use_gh:
         print(f"Note: {pr['text']} {pr.get('hint', '')}".rstrip())
     if args.export:
