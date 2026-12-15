@@ -40,6 +40,12 @@ Everything runs on your own computer. Nothing is uploaded.
 - Can write a **statuses-only summary file** (`--export`) that you may share.
 - Comes with a **cohort dashboard** that reads those summary files in the browser.
 
+### Which files are pushed?
+
+Each exercise lists its visible, non-ignored local submission files as **pushed** or **not pushed**. The tracker compares them with the locally cached `origin/submissions` branch, including uncommitted edits and new files. This also covers quiz screenshots. Progress still describes your local work.
+
+The comparison never fetches or pushes. After pushing from another computer, refresh your remote-tracking refs yourself before running the tracker. Without `origin/submissions`, the file list is hidden (including in demo mode). Filenames and push markers stay on your local page and terminal; the shareable summary remains statuses and counts only.
+
 ## What it does not do
 
 - It does not judge your answers. It checks structure and length only, so "Ready" means the file looks finished, not that it is good.
@@ -224,7 +230,7 @@ Other problems:
 
 ## Known limits
 
-- It reads your local copy of the repo. Changes you have not pushed are counted, so it can differ from what is on GitHub.
+- It reads your local copy of the repo. Changes you have not pushed count toward readiness; per-file markers compare them with the cached `origin/submissions` ref.
 - The module list matches the 2026 training template. If the template changes, update the folder names in `MODULES` at the top of `tracker.py`.
 - Word counts are rough on purpose.
 - It runs only locally. A hosted version would need access to everyone's private repos, so there is not one on purpose. The hosted pages (the guide and the dashboard) only contain static files.
@@ -233,7 +239,7 @@ Other problems:
 
 Ideas, not promises. Open an issue if you want to help with one.
 
-- Show which files are pushed and which are not.
+- [x] Show which files are pushed and which are not.
 - Show reviewer comments from the pull request.
 - An opt-in weekly summary for trainees who ask for it.
 - Windows and macOS testing in CI.
@@ -264,9 +270,3 @@ python3 -m unittest discover -s tests
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
-### Which files are pushed?
-
-Each exercise lists its local submission files as **pushed** or **not pushed**. The tracker compares them with the locally cached `origin/submissions` branch, including uncommitted edits and new files. This also covers quiz screenshots. Progress still describes your local work.
-
-The comparison never fetches or pushes. After pushing from another computer, refresh your remote-tracking refs yourself before running the tracker. Without `origin/submissions`, files show **push status unavailable**. Filenames and push markers stay on your local page and terminal; the shareable summary remains statuses and counts only.

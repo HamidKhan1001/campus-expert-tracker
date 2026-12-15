@@ -103,10 +103,7 @@ def git_summary(repo: Path) -> str:
 def submission_files(repo: Path, folder: str) -> list[dict]:
     """Compare local files with the cached origin/submissions ref, without fetching."""
     directory = repo / "submissions" / folder
-    files = sorted(path for path in directory.rglob("*") if path.is_file())
-    results = [{"name": path.relative_to(directory).as_posix(), "pushed": None} for path in files]
-    if not files:
-        return results
+    results = []
     try:
         ref = subprocess.run(
             ["git", "rev-parse", "--verify", "refs/remotes/origin/submissions^{commit}"],
@@ -114,6 +111,17 @@ def submission_files(repo: Path, folder: str) -> list[dict]:
         )
         if ref.returncode:
             return results
+        listed = subprocess.run(
+            ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--",
+             directory.relative_to(repo).as_posix()],
+            cwd=repo, capture_output=True, text=True, timeout=10,
+        )
+        if listed.returncode:
+            return results
+        files = sorted({repo / name for name in listed.stdout.split("\0") if name})
+        files = [path for path in files if path.is_file()
+                 and not any(part.startswith(".") for part in path.relative_to(directory).parts)]
+        results = [{"name": path.relative_to(directory).as_posix(), "pushed": None} for path in files]
         # Pin the comparison to one commit even if another process fetches while we run.
         for path, result in zip(files, results):
             rel = path.relative_to(repo).as_posix()

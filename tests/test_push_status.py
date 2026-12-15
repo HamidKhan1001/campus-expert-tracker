@@ -57,14 +57,14 @@ class PushStatus(unittest.TestCase):
 
     def test_missing_remote_ref_is_unknown(self):
         self.git("update-ref", "-d", "refs/remotes/origin/submissions")
-        self.assertIsNone(self.files()[0]["pushed"])
+        self.assertEqual(self.files(), [])
 
     def test_git_failure_is_unknown(self):
         with mock.patch("campus_tracker.github.subprocess.run", side_effect=OSError):
-            self.assertIsNone(self.files()[0]["pushed"])
+            self.assertEqual(self.files(), [])
         with mock.patch("campus_tracker.github.subprocess.run",
                         side_effect=subprocess.TimeoutExpired("git", 10)):
-            self.assertIsNone(self.files()[0]["pushed"])
+            self.assertEqual(self.files(), [])
 
     def test_cli_shows_each_file_and_keeps_exports_private(self):
         import contextlib
@@ -86,6 +86,16 @@ class PushStatus(unittest.TestCase):
             self.assertNotIn("private test answer", output.read_text())
             self.assertNotIn("private test answer", export.read_text())
             self.assertTrue(all("files" not in item for item in json.loads(export.read_text())["modules"]))
+
+    def test_hidden_and_ignored_files_are_excluded(self):
+        directory = self.file.parent
+        (directory / ".DS_Store").write_text("metadata")
+        (directory / "debug.log").write_text("ignored")
+        (self.repo / ".gitignore").write_text("*.log\n")
+        hidden = directory / ".hidden"
+        hidden.mkdir()
+        (hidden / "answer.md").write_text("hidden")
+        self.assertEqual(self.files(), [{"name": "exercise.md", "pushed": True}])
 
     def test_page_escapes_names_and_export_excludes_file_details(self):
         results = [{"status": "Ready", "note": "Done", "files": [
