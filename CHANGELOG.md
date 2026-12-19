@@ -2,6 +2,18 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.0] - 2026-12-19
+
+### Changed
+- The tracker is now written in Go instead of Python. It is one program file with no runtime to install, and still uses only the standard library. The command, the options, the page and the summary file (`campus-expert-tracker/v1`) are the same, so existing summary files still work in the dashboard.
+- Install with `go install github.com/HamidKhan1001/campus-expert-tracker/cmd/campus-tracker@latest`, or build it with `go build ./cmd/campus-tracker`.
+- Word counting now counts letters and digits in any script, so answers written in Urdu or Pashto are counted too.
+- `--demo` removes its temporary sample repo when it finishes.
+- A bad command line now prints the usage text.
+
+### Removed
+- The Python package, `tracker.py`, `pyproject.toml` and the Python tests. `pip install` no longer works.
+
 ## [0.3.0] - 2026-12-08
 
 ### Changed

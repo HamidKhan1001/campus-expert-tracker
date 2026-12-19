@@ -14,8 +14,8 @@ labels: bug
 
 **Your setup**
 - Operating system:
-- Python version (`python3 --version`):
-- Tracker version (`python3 tracker.py --version`):
+- Operating system:
+- Tracker version (`campus-tracker --version`):
 - Did you use `--demo`? (it makes bugs easier to reproduce)
 
 **Please do not paste your training answers or any private content here.** Output from `--demo` is fine.

@@ -1,9 +1,6 @@
 tracker.html
 progress.html
-__pycache__/
 .DS_Store
-build/
-dist/
-*.egg-info/
-.venv/
-.pytest_cache/
+/campus-tracker
+/campus-tracker.exe
+*.test

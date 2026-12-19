@@ -55,24 +55,24 @@ You do not have to be a trainee or a member of any organization. Demo mode build
 ```
 git clone https://github.com/HamidKhan1001/campus-expert-tracker.git
 cd campus-expert-tracker
-python3 tracker.py --demo
+go run ./cmd/campus-tracker --demo
 ```
 
-It prints where it wrote the page (a file called `tracker.html` in a `.campus-tracker` folder in your home folder). Open it in your browser. On Windows use `py` instead of `python3`.
+This needs [Go](https://go.dev/dl/) 1.21 or newer. It prints where it wrote the page (a file called `tracker.html` in a `.campus-tracker` folder in your home folder). Open it in your browser.
 
 The tracker also works on **any** git repo that has a `submissions/` folder with the six module folders, so you can make a test repo of your own.
 
 ## Setup, step by step
 
-You need Python and Git. The GitHub CLI is optional.
+You need Go and Git. The GitHub CLI is optional.
 
-### 1. Python 3.8 or newer (3.9+ is tested in CI)
+### 1. Go 1.21 or newer
 
 ```
-python3 --version
+go version
 ```
 
-On Windows, try `py --version`. If it is missing, install it from [python.org/downloads](https://www.python.org/downloads/). The tracker uses only the standard library, so there is nothing else to install.
+If it is missing, install it from [go.dev/dl](https://go.dev/dl/). The tracker uses only the standard library, so there is nothing else to download. Go is only needed to build the tracker, not to run it afterwards.
 
 ### 2. Git
 
@@ -101,17 +101,21 @@ Pick one way. Both give you the same tool.
 **Option A: install it (gives you a `campus-tracker` command)**
 
 ```
-pip install git+https://github.com/HamidKhan1001/campus-expert-tracker.git
+go install github.com/HamidKhan1001/campus-expert-tracker/cmd/campus-tracker@latest
 campus-tracker --version
 ```
 
-**Option B: just clone it and run the script**
+The command is put in `$(go env GOPATH)/bin` (usually `~/go/bin`). If your terminal says the command is not found, add that folder to your `PATH`.
+
+**Option B: clone it and build one file**
 
 ```
 git clone https://github.com/HamidKhan1001/campus-expert-tracker.git
+cd campus-expert-tracker
+go build -o campus-tracker ./cmd/campus-tracker
 ```
 
-Clone it somewhere that is **not** inside your training repo. With this option, run `python3 /path/to/campus-expert-tracker/tracker.py` wherever the examples below say `campus-tracker`.
+Clone it somewhere that is **not** inside your training repo. This makes a single program file (`campus-tracker`, or `campus-tracker.exe` on Windows). Run it by its path wherever the examples below say `campus-tracker`, for example `/path/to/campus-expert-tracker/campus-tracker`.
 
 ## Using it
 
@@ -138,7 +142,7 @@ The page is written to `~/.campus-tracker/tracker.html`, outside your training r
 | `--no-pr` | Do not ask GitHub about your pull request. |
 | `--no-history` | Do not keep the daily progress history. |
 | `--demo` | Run on a made-up sample repo. |
-| `--doctor` | Check Python, Git and your GitHub login, and say how to fix what is missing. |
+| `--doctor` | Check Git and your GitHub login, and say how to fix what is missing. |
 | `--version` | Print the version. |
 
 The daily history is kept in a small file called `tracker-history-<repo>.json` next to the HTML page, in `~/.campus-tracker`. Delete it any time.
@@ -201,7 +205,7 @@ Short version: the tracker reads your files locally and writes files locally. De
 
 ## Troubleshooting
 
-Start with `campus-tracker --doctor` (or `python3 tracker.py --doctor`). It checks Python, Git, the GitHub CLI and your login, and tells you what to fix.
+Start with `campus-tracker --doctor`. It checks Git, the GitHub CLI and your login, and tells you what to fix.
 
 **The tracker never needs GitHub to work.** Everything except the pull request line comes from the files on your computer. If anything is wrong with GitHub, the page still builds, and the pull request box tells you why and what to do:
 
@@ -217,7 +221,7 @@ Other problems:
 
 - **"No 'submissions' folder in ..."**: you are not in your training repo. Go into it, or pass its path.
 - **"Git is not installed"**: install it from [git-scm.com](https://git-scm.com/downloads).
-- **`python3` is not found on Windows**: use `py`.
+- **`campus-tracker` is not found after `go install`**: add `~/go/bin` (or the folder `go env GOPATH` shows, plus `/bin`) to your `PATH`, or use Option B.
 - **Everything shows "Not started"**: the tracker compares against the first commit of the repo. If you made your repo in an unusual way, open an issue and describe how.
 - **A file I finished shows "Draft"**: read the note next to it. It says exactly what is left.
 - **The dashboard says a file is not a tracker summary**: it only accepts files made by `--export`.
@@ -225,7 +229,7 @@ Other problems:
 ## Known limits
 
 - It reads your local copy of the repo. Changes you have not pushed are counted, so it can differ from what is on GitHub.
-- The module list matches the 2026 training template. If the template changes, update the folder names in `MODULES` at the top of `tracker.py`.
+- The module list matches the 2026 training template. If the template changes, update the folder names in `Modules` in `internal/tracker/config.go`.
 - Word counts are rough on purpose.
 - It runs only locally. A hosted version would need access to everyone's private repos, so there is not one on purpose. The hosted pages (the guide and the dashboard) only contain static files.
 
@@ -241,12 +245,11 @@ Ideas, not promises. Open an issue if you want to help with one.
 ## Project layout
 
 ```
-src/campus_tracker/   the package: one small module per job (see ARCHITECTURE.md)
-tests/                unit tests, run with: python3 -m unittest discover -s tests
+cmd/campus-tracker/   the program's entry point
+internal/tracker/     the code: one small file per job, with tests next to it (see ARCHITECTURE.md)
 docs/                 the hosted guide and the cohort dashboard (GitHub Pages)
 examples/             a sample summary file you can drop into the dashboard
-tracker.py            lets you run the tool from a clone without installing it
-pyproject.toml        packaging, so pip install works
+go.mod                the Go module (no dependencies)
 ```
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for how the pieces fit together.
@@ -258,7 +261,7 @@ Ideas, bug reports and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIB
 To run the tests:
 
 ```
-python3 -m unittest discover -s tests
+go test ./...
 ```
 
 ## License
