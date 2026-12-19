@@ -51,23 +51,26 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--border);padd
 <p>You do not have to be a trainee or in any organization. Demo mode builds a sample repo and shows every status:</p>
 <pre><code>git clone https://github.com/HamidKhan1001/campus-expert-tracker.git
 cd campus-expert-tracker
-python3 tracker.py --demo</code></pre>
+go run ./cmd/campus-tracker --demo</code></pre>
+<p>This needs <a href="https://go.dev/dl/">Go</a> 1.21 or newer.</p>
 
 <h2>Quick start for your own training repo</h2>
-<p>You can also install it with <code>pip install git+https://github.com/HamidKhan1001/campus-expert-tracker.git</code> and then just run <code>campus-tracker</code>.</p>
+<p>You can also install it with <code>go install github.com/HamidKhan1001/campus-expert-tracker/cmd/campus-tracker@latest</code> and then just run <code>campus-tracker</code>.</p>
 <ol>
-<li>Install <strong>Python 3.9+</strong> and <strong>Git</strong>. Optionally install the <strong>GitHub CLI</strong> and run <code>gh auth login</code> for the pull request line.</li>
-<li>Clone the tracker, outside your training repo:
-<pre><code>git clone https://github.com/HamidKhan1001/campus-expert-tracker.git</code></pre></li>
+<li>Install <strong>Go 1.21+</strong> and <strong>Git</strong>. Optionally install the <strong>GitHub CLI</strong> and run <code>gh auth login</code> for the pull request line.</li>
+<li>Clone and build the tracker, outside your training repo:
+<pre><code>git clone https://github.com/HamidKhan1001/campus-expert-tracker.git
+cd campus-expert-tracker
+go build -o campus-tracker ./cmd/campus-tracker</code></pre></li>
 <li>Go into your training repo and run it:
 <pre><code>cd path/to/trainee-26-yourname
-python3 /path/to/campus-expert-tracker/tracker.py</code></pre>
-On Windows, use <code>py</code> instead of <code>python3</code>.</li>
+/path/to/campus-expert-tracker/campus-tracker</code></pre>
+On Windows the file is <code>campus-tracker.exe</code>.</li>
 <li>Open the <code>tracker.html</code> it writes. It prints the location: a <code>.campus-tracker</code> folder in your home folder.</li>
 </ol>
 
 <h2>Sharing progress, if you want to</h2>
-<p>Run <code>python3 tracker.py --export my-progress.json</code> to make a small summary file. It holds statuses and counts only, never your answers, so open it and check it before you send it. Whoever collects the files can drop them into the <a href="admin.html">cohort dashboard</a>, which reads them in the browser and uploads nothing.</p>
+<p>Run <code>campus-tracker --export my-progress.json</code> to make a small summary file. It holds statuses and counts only, never your answers, so open it and check it before you send it. Whoever collects the files can drop them into the <a href="admin.html">cohort dashboard</a>, which reads them in the browser and uploads nothing.</p>
 
 <h2>Good to know</h2>
 <ul>

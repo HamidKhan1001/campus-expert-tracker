@@ -1,13 +1,20 @@
-.PHONY: test demo doctor clean
+.PHONY: build test demo doctor fmt clean
+
+build:
+	go build -o campus-tracker ./cmd/campus-tracker
 
 test:
-	python3 -m unittest discover -s tests
+	go vet ./...
+	go test ./...
 
 demo:
-	python3 tracker.py --demo
+	go run ./cmd/campus-tracker --demo
 
 doctor:
-	python3 tracker.py --doctor
+	go run ./cmd/campus-tracker --doctor
+
+fmt:
+	gofmt -w .
 
 clean:
-	rm -rf build dist src/*.egg-info __pycache__ */__pycache__ */*/__pycache__
+	rm -f campus-tracker campus-tracker.exe
